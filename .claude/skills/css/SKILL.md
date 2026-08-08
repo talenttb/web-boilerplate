@@ -1,6 +1,6 @@
 ---
 name: css
-description: 本專案撰寫或 review 任何 CSS／樣式／版面前必載入。觸發詞：CSS、stylesheet、nesting selector、semantic tag、component、theme variable、data-attribute 狀態、font-size／間距 scale、reset、響應式、app.css/demo.css。新增 view／component、改色／改版面、加狀態樣式時都適用。
+description: 本專案撰寫或 review 任何 CSS／樣式／版面前必載入。觸發詞：CSS、stylesheet、nesting selector、semantic tag、component、theme variable、data-attribute 狀態、font-size／間距 scale、ch 單位／欄寬／行長、reset、響應式、app.css/demo.css。新增 view／component、改色／改版面、加狀態樣式、決定寬度時都適用。
 ---
 
 # web-boilerplate CSS 慣例
@@ -11,6 +11,7 @@ description: 本專案撰寫或 review 任何 CSS／樣式／版面前必載入�
 - **結構用 semantic tag**(`header/section/article/nav/figure/dl/table/time/meter/details`),不堆無語意 `<div>`。
 - **狀態/變體用 `[data-*]` 值或 ARIA**,不開新 class。
 - **色彩/字級/間距/圓角全走 CSS 變數**——`app.css` 的 `:root` 是單一來源,跟 `[data-theme]` 自動切換,禁止硬寫色碼或 px。
+- **行內尺寸(width／欄寬／行長)第一單位是 `ch`**——`1ch` = 目前字型 `0` 的寬度,寬度直接用「放得下幾個字元」表達,不硬寫 px。只管行內方向,字級與垂直方向不適用,細節見 Scale 標準。
 - **`#id` 只做定址**(JS `getElementById`、錨點、`aria-*`/`for`),不當樣式 handle。
 - 全程**新版 nesting selector(`&`)**,不寫扁平後代;一個 component 一個檔/區段。
 
@@ -71,6 +72,30 @@ textarea { resize: vertical; }
 
 `--size-*` 對應 9/10/11/12/13/14/16/18/20px 九級。文字 line-height 預設繼承 reset 的 `1.5`,要更緊湊(數字、標題、hero)才配 `--lh-tight`/`--lh-snug`。用法:`font-size: var(--size-xs);`、`gap: var(--space-1_5);`、`border-radius: var(--radius-md);`。`.5px` 變體(9.5/10.5…)就近收斂到上面的 token。
 
+### 行內尺寸:第一單位是 `ch`
+
+`1ch` = 目前字型 `0`(U+0030)的 advance。寬度一律用「放得下幾個字元」表達,**禁止硬寫 px 寬度**:
+
+| 屬性 | 寫法 |
+|---|---|
+| `width` / `min-width` / `max-width` / `flex-basis` | `min-width: 9ch`(放得下 `-1234.56`) |
+| `grid-template-columns` 固定欄 | `grid-template-columns: 12ch 1fr 8ch` |
+| 文字容器行長 | `max-width: 60ch` |
+| `text-indent`、對齊字元格的 `padding-inline` | `text-indent: 2ch` |
+
+`[data-num]` utility 帶 `ui-monospace` + `tabular-nums`,那裡 `1ch` 精確等於一個字元格,數字欄寬用 ch 最準。body 的 `Noto Sans TC` 是比例字型,`0` 比平均小寫字母寬,`Nch` 實際約放得下 1.2–1.4N 個字元;要 65 字元的觀感設 `55ch` 左右。中文欄位用 ch 會偏窄(數字是半形),需要時改 `ic`。
+
+**ch 只管行內方向**,以下維持原本單位:
+
+- `font-size` **禁用 ch**——ch 是由 font-size 定義出來的,拿它定字級語意錯亂(且會 resolve 到 parent 的字型)。字級一律 `--size-*`。
+- `border-width`、小 `border-radius` **禁用 ch**——hairline 隨字型浮動會變糊,維持 px token。
+- **區塊方向**的 `height` / `padding-block` / `margin-block` **禁用 ch**——ch 量的是水平 advance,用在垂直只是碰巧有個數字;要跟排版走用 `lh`。
+- `--space-*` **維持 px 不動**。custom property 裡的 `ch` 是在**使用端**解析(unregistered custom property 是 token stream,`var()` 展開後才在該元素上計算),`--space-2: 0.7ch` 在 `--size-2xs` 與 `--size-3xl` 的 component 會差兩倍多,跨 component 的 `gap` 會對不齊。
+
+**Fallback(測出問題才補,依序試)**:本專案**沒有載入任何 webfont**(無 `@font-face`、無 Google Fonts),字型全靠系統端解析(`Noto Sans TC` 沒裝就退到 `system-ui`),所以沒有 webfont swap 的跳版問題;但使用者端有沒有裝 `Noto Sans TC` 會讓 ch 算出不同寬度。
+1. 用 `clamp()` / `min()` 夾住,ch 只當理想值:`width: clamp(6ch, 100%, 14ch)`、`max-width: min(60ch, 100%)`
+2. 日後若導入 webfont,`@font-face` 補 `size-adjust` 讓 fallback 字型的 `0` 寬度貼近正式字型,跳版明顯的欄位再改 `font-display: optional`
+
 **間距紀律**:間距由**外層 layout 用 `gap`(flex/grid)統一管**,component 不自帶 outer `margin`;要拉開兄弟元素就在父層加 `gap`,不在子層加 `margin-bottom`。
 
 ## Component
@@ -107,6 +132,9 @@ textarea { resize: vertical; }
 | 用 `#id` 當樣式 handle | 改 `.class`;`#id` 只留定址 |
 | component 內層又開新 class | 用 nesting `&` + `[data-*]`,不堆 class |
 | `font-size: 11px` / `padding: 10px` | 換 `var(--size-sm)` / `var(--space-2_5)` |
+| `width: 96px` / `min-width: 80px` | 換 `ch`——`min-width: 8ch`,寬度用字元數表達 |
+| 用 `ch` 定 `font-size` / `height` / `padding-block` | ch 只管行內方向;字級用 `--size-*`,垂直用 px token 或 `lh` |
+| 把 `--space-*` 改成 ch | 維持 px;custom property 的 ch 在使用端解析,跨 component `gap` 會對不齊 |
 | 硬寫 `#fff` / `rgb(...)` | 換 `var(--...)`;沒有的色先進 `app.css :root` |
 | 子元素加 `margin-bottom` 拉間距 | 改父層 `gap` |
 | 在 `demo.css` 又寫一份 `:root` 色或 reset | 刪掉,只在 `app.css` 一份 |
