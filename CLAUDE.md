@@ -30,7 +30,7 @@ web-boilerplate：Clojure server-driven web 樣板，示範 Pathom3 + Datastar +
 - **執行任何 Clojure 程式碼前必先載入 SKILL `/brepl`**，用 skill 的 heredoc 模式跑，不直接呼叫 `brepl` 指令
 - **多步驟實作以 Subagent-Driven 為主**：每個 task 派一個 fresh subagent，完成後由主 session 審查再進下一個，保留 checkpoint 與 review 機會
 - **討論完先 plan recap 再 stop and yield**：背景知識收集完，先給精簡 plan recap（剛理解到什麼、打算怎麼做），然後把回合交回使用者；**不得自行開 worktree 或開工實作**，等使用者明確下指令
-- **不要自行進 worktree / 隔離驗證**：開 worktree（`EnterWorktree` / `git worktree add` / `bb worktree-up`）一律由使用者明確觸發（打 `/isolated-verify` 或字面要求）。討論、分析、選型、方向性同意（「可以」「沒問題」）都不是開工指令。隔離驗證機制見 `/isolated-verify` command
+- **不要自行進 worktree / 隔離驗證**：開 worktree（`EnterWorktree` / `git worktree add` / `bb worktree-up`）一律由使用者明確觸發（打 `/run-attest` 或字面要求）。討論、分析、選型、方向性同意（「可以」「沒問題」）都不是開工指令。隔離驗證機制見 `/run-attest` command
 
 ### Debug 規則
 - 回答前先說：你現在掌握哪些事實？哪些是推測？
@@ -59,7 +59,7 @@ web-boilerplate：Clojure server-driven web 樣板，示範 Pathom3 + Datastar +
 | CSS / 版面 / semantic HTML / `data-*` 狀態樣式 | SKILL `/css` |
 | Datastar / SSE / signal / `data-*` / patch-elements | SKILL `/datastar` |
 | 執行 Clojure 程式碼 | SKILL `/brepl` |
-| 隔離驗證（worktree 平行實作 + 自驗） | `/isolated-verify` command |
+| 隔離驗證（worktree 平行實作 + 自驗） | `/run-attest` command |
 
 **強制**：上表情境**回答或實作前必先 invoke 對應 skill，不得憑記憶答**——Datastar 1.0 與 CSS 慣例都已大改，舊知識會答錯。
 

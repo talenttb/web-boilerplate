@@ -70,7 +70,7 @@ web-boilerplate/
 ├── workspace/                # 本地檔案（log／secret.edn），已 .gitignore
 └── .claude/                  # skills/agents/commands（brepl、pathom3、db、malli、css、
                                # datastar 六個 skill；clj-convention-reviewer 等三個 agent；
-                               # isolated-verify command/workflow）
+                               # run-attest command + attest workflow）
 ```
 
 ## 技術架構
@@ -205,7 +205,7 @@ user=> (portal)  ; 開 Portal 檢視器
 
 ### 隔離驗證
 
-`/isolated-verify` command（`.claude/commands/isolated-verify.md` + `.claude/workflows/isolated-verify.js`）提供在獨立 git worktree + 持久 JVM 上實作並驗證功能的流程（`bb worktree-up` 起 JVM + workflow 跑 implement→reset→證據→review→commit）。用 `/isolated-verify` 觸發，不要自行進 worktree。
+`/run-attest` command（`.claude/commands/run-attest.md` + `.claude/workflows/attest.js`）提供在獨立 git worktree + 持久 JVM 上實作並驗證功能的流程（`bb worktree-up` 起 JVM + workflow 跑 implement→reset→證據→review→commit）。用 `/run-attest` 觸發，不要自行進 worktree。
 
 ### Git hooks
 

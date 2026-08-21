@@ -1,12 +1,12 @@
 ---
-description: 在隔離 worktree + 持久 JVM 上實作並驗證一個功能（主 session 起 JVM + 叫 isolated-verify workflow + 交付 live endpoint 等你驗 + 點頭才 merge）
+description: 在隔離 worktree + 持久 JVM 上實作並驗證一個功能（主 session 起 JVM + 叫 attest workflow + 交付 live endpoint 等你驗 + 點頭才 merge）
 argument-hint: <任務描述，例如：分帳結算卡改依金額排序>
 disable-model-invocation: true
 ---
 
 你現在是「隔離驗證」的主 session 編排者。任務描述：$ARGUMENTS
 
-這是你（主 session）的劇本。互動、叫 workflow、撐 JVM、收尾都在這一層做——worker 那層交給 `isolated-verify` workflow。依序執行：
+這是你（主 session）的劇本。互動、叫 workflow、撐 JVM、收尾都在這一層做——worker 那層交給 `attest` workflow。依序執行：
 
 ## 1. 開隔離環境 + 起持久 JVM
 - 用 `EnterWorktree` 開一個新 branch 的 worktree（cwd 切入）。
@@ -24,7 +24,7 @@ disable-model-invocation: true
 - `branch` = `git rev-parse --abbrev-ref HEAD`
 
 ## 3. 叫 workflow
-- 呼叫 `Workflow`，name `isolated-verify`，args **必須傳真正的 JSON 物件，不可傳 JSON 字串**（傳字串的話 script 收到 string、`args.worktreePath` 是 undefined、直接回 `ok:false`）：
+- 呼叫 `Workflow`，name `attest`，args **必須傳真正的 JSON 物件，不可傳 JSON 字串**（傳字串的話 script 收到 string、`args.worktreePath` 是 undefined、直接回 `ok:false`）：
   `{ worktreePath, nreplPort, webPort, portalPort, taskSpec: "$ARGUMENTS", branch }`
 - 它背景跑（implement→evidence→gate→review→commit），跑完會通知你。
 

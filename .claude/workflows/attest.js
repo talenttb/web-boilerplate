@@ -1,5 +1,5 @@
 export const meta = {
-  name: 'isolated-verify',
+  name: 'attest',
   description: '在主 session 已起好的隔離 worktree+JVM 上：implement→(user/reset)→產證據(一律落檔)→證據 gate(沒過自動重跑)→review→commit，回傳結構化結果(含 ports/證據路徑)給主 session 交付使用者',
   phases: [
     { title: 'Implement' },
