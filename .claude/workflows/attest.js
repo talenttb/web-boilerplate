@@ -17,6 +17,8 @@ if (!input || !input.worktreePath || !input.nreplPort || !input.taskSpec || !inp
 }
 
 const { worktreePath, nreplPort, webPort, portalPort, taskSpec, branch } = input
+const headedRetest = taskSpec.startsWith('【畫面問題：真 Chrome 視窗重測】')
+const launchOpts = headedRetest ? '{ channel: "chrome", headless: false }' : '{ channel: "chrome", headless: true }'
 
 const base = (body) => `
 你在「既存」worktree 作業，絕對路徑：${worktreePath}
@@ -51,10 +53,10 @@ for (let i = 0; i < MAX; i++) {
   phase('Evidence')
   const ev = await agent(base(`
 做靜態 sanity 自驗（不驗 streaming / live tick）。證據「一律落檔」到 ${worktreePath}/workspace/：
-- 改畫面 / DOM → 用 playwright 截圖，launch 依改動種類分流：
-  · 純 DOM／功能／內容（結構、文字、屬性、公開 API 在不在）→ chromium.launch({ headless: true })，快即可。
-  · CSS／樣式／對齊／canvas／任何像素渲染 → 真 Chrome：chromium.launch({ channel: "chrome", headless: false })，不可 headless。
-  · 混合或拿不準 → 一律走真 Chrome（superset，不會漏）。
+- 改畫面 / DOM / CSS / canvas → 用 playwright 截圖，一律 chromium.launch(${launchOpts})，不得改成別的 launch 參數。
+  ${headedRetest
+    ? '這次是使用者親眼看到畫面有問題後的重測：開真 Chrome 有頭視窗，讓證據跟使用者看到的同一條渲染路徑。'
+    : '真 Chrome 的 new headless：GPU、字型、layout 與有頭視窗相同；禁用不帶 channel 的 headless shell——它走 SwiftShader 軟體 GL、且綁 playwright 版本要另外下載 binary。已知差異：有頭與 headless 在 font-metrics 導出的尺寸（表單控制項、td、line-height: normal）有 ≤0.5px 差；這裡的證據是 sanity 不做像素回歸，可忽略。'}
   視覺分支（CSS/canvas）固定 newPage({ viewport: { width: 1440, height: 900 } })，screenshot 用 clip 框目標元素或 viewport，禁 fullPage。
   載 http://localhost:${webPort}/<頁面>，截圖存 ${worktreePath}/workspace/<語意檔名>.png
   （flat 檔名，禁 /tmp、禁 final_runs 深層結構）。回報／顯示截圖時一律給完整絕對路徑。
