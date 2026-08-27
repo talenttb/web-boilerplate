@@ -25,7 +25,9 @@ const base = (body) => `
 不要開新 worktree、不要跑 bb worktree-up、不要 isolation。
 所有 git 一律 git -C ${worktreePath}；所有 Clojure 一律 brepl --p ${nreplPort}（heredoc 模式）。
 硬規則：禁註解/docstring；Backward Compatible（不可 in-place 改寫既有 fn/resolver、不做 migration）；單人使用。
+檔案搜尋與讀寫一律限 worktree 與專案路徑，禁止對 home（/Users/liyu）做遞迴掃描或列舉、禁碰 ~/Library（其他 App 的資料）。
 改 src/ 後唯一 reload 是 (user/reset)，禁 :reload / :reload-all。
+要讀第三方 library 原始碼走 REPL：(clojure.repl/source 某fn) 或 (slurp (clojure.java.io/resource "路徑.clj"))，classpath 直讀，零檔案系統搜尋。
 ${body}`
 
 const MAX = 3
