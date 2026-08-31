@@ -39,18 +39,21 @@ for (let i = 0; i < MAX; i++) {
   const impl = await agent(base(`
 任務：${taskSpec}
 做完變更後 brepl --p ${nreplPort} 跑 (user/reset)，斷言沒有 exception
-（看到 7888 Address already in use 屬正常忽略；硬失敗會直接 throw、不會印 ✓ Code reloaded——沒看到 ✓ 就是壞了，修好再繼續）。`), {
+（看到 7888 Address already in use 屬正常忽略；硬失敗會直接 throw、不會印 ✓ Code reloaded——沒看到 ✓ 就是壞了，修好再繼續）。
+改完並 (user/reset) 成功後，跑 \`bb lint\`（等同 clj-kondo --lint src dev test），必須 errors 0 / warnings 0，沒過就修到過再回報。
+修 lint 的慣例：shadowed-var 用解構改名、不動 map key（{ba :bytes} 式）或換語意名（db-name 這類）；沒用到的 binding 加 _ 前綴；comment 塊不重複 require ns 已載的 namespace；框架慣用名（如 Pathom plugin 的 resolve）走 .clj-kondo config 的 :shadowed-var :exclude，不硬改名。`), {
     label: `implement#${i + 1}`, phase: 'Implement',
     schema: {
       type: 'object', additionalProperties: false,
-      required: ['changedFiles', 'resetOk'],
+      required: ['changedFiles', 'resetOk', 'lintOk'],
       properties: {
         changedFiles: { type: 'array', items: { type: 'string' } },
         resetOk: { type: 'boolean' },
+        lintOk: { type: 'boolean' },
       },
     },
   })
-  if (!impl.resetOk) { log(`第 ${i + 1} 次 reset 失敗，重跑 implement`); continue }
+  if (!impl.resetOk || !impl.lintOk) { log(`第 ${i + 1} 次 reset 或 lint 失敗，重跑 implement`); continue }
 
   phase('Evidence')
   const ev = await agent(base(`
