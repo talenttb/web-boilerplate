@@ -1,23 +1,29 @@
 ---
 name: brepl
-description: **MANDATORY** - Load this skill BEFORE using brepl in any way. Teaches the heredoc pattern for reliable code evaluation.
+description: Load before running any Clojure code through brepl. Teaches the heredoc pattern plus this project's port (`--p`) and reload (`(user/reset)`) conventions. Triggers: brepl, REPL, eval, nrepl, user/reset.
 ---
 
 # brepl - Evaluating Clojure Code
 
-## CRITICAL: Load This Skill First
-
-**You MUST load this skill before using brepl.** Do NOT attempt to use brepl without loading this skill first, or you will use incorrect syntax.
-
 ## Overview
 
-brepl is a REPL client for evaluating Clojure expressions. This skill teaches the heredoc pattern for reliable code evaluation.
+brepl is a REPL client for evaluating Clojure expressions. This skill teaches the heredoc pattern for reliable code evaluation, plus the conventions this project depends on.
 
-**Always load this skill before using brepl. Always use the heredoc pattern for all Clojure code evaluation.**
+## Project Conventions (mingsheng)
+
+- **Port**: brepl reads the port from `.nrepl-port` in the current directory. When more than one JVM is running (worktrees started by `/run-attest`), pass it explicitly with `brepl --p <port>` and take the value from that worktree's `.nrepl-port` file, not from memory.
+- **Reload after editing `src/`**: run `(user/reset)` and look for the `✓ Code reloaded` line. `:reload`, `:reload-all`, and `(ns ...)` inside brepl are not used here: they corrupt the running JVM's state (protocol dispatch, eval context) and only a JVM restart repairs it. A hard failure throws and prints no `✓`; fix it before continuing. `7888 Address already in use` during reset is expected and harmless.
+- **Third-party library source**: read it through the REPL with `(clojure.repl/source some-fn)` or `(slurp (clojure.java.io/resource "path/to/ns.clj"))` instead of searching the filesystem for jars.
+
+```bash
+brepl --p 51234 <<'EOF'
+(user/reset)
+EOF
+```
 
 ## The Heredoc Pattern - Default Approach
 
-**Always use heredoc for brepl evaluation.** This eliminates quoting issues, works for all cases, and provides a consistent, reliable pattern.
+Use heredoc for brepl evaluation. It eliminates quoting issues, works for all cases, and gives one consistent pattern.
 
 ### Syntax (Stdin - Recommended)
 
@@ -62,15 +68,6 @@ brepl <<'EOF'
 EOF
 ```
 
-**Reloading and testing**:
-
-```bash
-brepl <<'EOF'
-(require '[myapp.core] :reload)
-(myapp.core/some-function "test" 123)
-EOF
-```
-
 **Complex data structures**:
 
 ```bash
@@ -90,7 +87,7 @@ EOF
 ```bash
 brepl <<'EOF'
 (require '[clojure.test :refer [run-tests]])
-(require '[myapp.core-test] :reload)
+(require '[myapp.core-test])
 (run-tests 'myapp.core-test)
 EOF
 ```
@@ -137,11 +134,11 @@ This is useful for recovering files with bracket errors.
 
 ## Common Patterns
 
-### Namespace reloading
+### Reloading after editing `src/`
 
 ```bash
 brepl <<'EOF'
-(require '[myapp.core] :reload-all)
+(user/reset)
 EOF
 ```
 
@@ -165,15 +162,15 @@ brepl <<'EOF'
 EOF
 ```
 
-## Critical Rules
+## Rules
 
-1. **Always use heredoc** - Use the heredoc pattern for all brepl evaluations
-2. **Quote the delimiter** - Always use `<<'EOF'` not `<<EOF` to prevent shell expansion
+1. **Use heredoc** - Use the heredoc pattern for all brepl evaluations
+2. **Quote the delimiter** - Use `<<'EOF'` not `<<EOF` to prevent shell expansion
 3. **No escaping needed** - Inside heredoc, write Clojure code naturally
 4. **Multi-step operations** - Combine multiple forms in one heredoc block
 5. **Write correct Clojure** - Ensure proper bracket balancing and valid syntax
 
-## Why Always Use Heredoc
+## Why Heredoc
 
 **Consistency over optimization.** While simple positional arguments work for basic cases, using heredoc everywhere means:
 

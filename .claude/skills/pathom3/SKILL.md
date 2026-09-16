@@ -1,6 +1,6 @@
 ---
 name: pathom3
-description: Pathom 3 是一個 Clojure/ClojureScript 函式庫，用於建立屬性關係模型。當使用者需要撰寫 Pathom 3 程式碼時使用此 skill，包括：(1) 建立 resolvers 來定義屬性之間的關係, (2) 使用 EQL 介面查詢資料, (3) 使用 Smart Maps 存取資料, (4) 建立 mutations 處理副作用, (5) 使用 built-in resolvers, (6) 處理 async/batch 操作, (7) 使用 plugins 擴展功能。觸發詞：pathom, resolver, defresolver, EQL, smart-map, pco, pci, pbir。末段含 web-boilerplate 專案慣例（hexagonal、attribute prefix、var 命名、新增 resolver 步驟）。
+description: Pathom 3 是一個 Clojure/ClojureScript 函式庫，用於建立屬性關係模型。當使用者需要撰寫 Pathom 3 程式碼時使用此 skill，包括：(1) 建立 resolvers 來定義屬性之間的關係, (2) 使用 EQL 介面查詢資料, (3) 使用 Smart Maps 存取資料, (4) 建立 mutations 處理副作用, (5) 使用 built-in resolvers, (6) 處理 async/batch 操作, (7) 使用 plugins 擴展功能。觸發詞：pathom, resolver, defresolver, EQL, smart-map, pco, pci, pbir。末段含 mingsheng 專案慣例（hexagonal、attribute prefix、var 命名、新增 resolver 步驟）。
 ---
 
 # Pathom 3 Skill
@@ -216,7 +216,7 @@ Resolver 是 Pathom 的基本構建塊，用於表達屬性之間的關係。
 - [Async 處理詳細說明](references/async.md)
 - [官方文件](https://pathom3.wsscode.com/docs/)
 
-## 本專案 Pathom 慣例（web-boilerplate）
+## 本專案 Pathom 慣例（mingsheng）
 
 專案採用 Pathom3 作為查詢與資料組合層，架構對齊 hexagonal（ports and adapters）：
 

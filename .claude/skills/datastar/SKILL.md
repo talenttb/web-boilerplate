@@ -273,7 +273,7 @@ URL 同步（free 版手寫、Pro 版用 `data-query-string` / `data-replace-url
     {:feed {:ohlc {(str last-ts) {:o 100 :h 101 :l 99 :c 100.5}}}}))
 ```
 
-web-boilerplate 目前 `split-bill-handler` 一次送全部 array 適合歷史載入；即時更新建議另開 handler，走 map-keyed delta。
+mingsheng 目前 `split-bill-handler` 一次送全部 array 適合歷史載入；即時更新建議另開 handler，走 map-keyed delta。
 
 ## 常見模式
 
@@ -339,7 +339,7 @@ web-boilerplate 目前 `split-bill-handler` 一次送全部 array 適合歷史�
 - **UI 狀態信號 → 隨請求帶給後端 → 後端決策**（見「Query param + signal 整合」）。Loading 也是相同原理：用 `data-indicator` 顯示，由後端送 patch 隱藏
 
 ### DOM 更新
-- **Fat morph**：一次送大塊 HTML，讓 morph 做 diff；不要在後端自己管「哪些 id 要更新」。web-boilerplate 的 `split-bill-handler` 直接整個 `#split-bill-view` 重送就是這種用法
+- **Fat morph**：一次送大塊 HTML，讓 morph 做 diff；不要在後端自己管「哪些 id 要更新」。mingsheng 的 `split-bill-handler` 直接整個 `#split-bill-view` 重送就是這種用法
 - 需要保留的內部狀態（video 播放位置、details open、input value）用 `data-ignore-morph` / `data-preserve-attr`
 - 直接整塊 replace 且不想 morph 時才用 `d*/pm-replace`
 

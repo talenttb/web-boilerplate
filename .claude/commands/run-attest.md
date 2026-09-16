@@ -40,6 +40,7 @@ nREPL  → <nreplPort>
 Portal → http://localhost:<portalPort>
 證據   → <逐一列出 evidencePaths 每個絕對路徑>
 review → <review.verdict>（concerns 就把 review.issues 逐條列出）
+interrogate → act-on <N>（逐條列 interrogate.actOn）／consider <N>（逐條列）／noted <N>／dismissed <N>；interrogate 為 null 就寫「未執行（reviewer 全數失敗）」；interrogateReviewers 少於三個要註明缺哪個
 branch → <branch> @ <commitHash>
 ```
 - 交付完這個模板，最後加一句「請你開上面的 web 親自驗證；驗完回我『OK / 可以 merge』我才會 merge，要改直接講」，然後**就停在這裡、把回合交回給使用者**。
@@ -53,11 +54,11 @@ branch → <branch> @ <commitHash>
   4. `ExitWorktree`（移除 worktree）：branch 還 checked out 在 worktree 時不能刪，先移 worktree 釋放。
   5. `git -C <main-path> branch -D <branch>`：squash merge 不被 git 記成已合併，`-d` 會擋，用 `-D` 強刪。
   - 回報 merge 結果 + squash commit hash。
-- 使用者**說要改** → **先別急著回 step 3**。修改反饋等同一個新任務，動手前必須先做背景＋目標確認、問過才開跑：
+- 使用者**說要改** → **先別急著回 step 3**。修改反饋等同一個新任務，動手前必須先做背景＋目標確認、問過才開跑。interrogate 的 act-on 清單只交付不自動修：使用者點名要改哪幾條，一樣走這裡的確認 gate：
   1. 用自己的話覆述：使用者要改什麼、為什麼改（背景）、改完要達成的狀態（目標），並列出你看到的分歧點 / 不確定處。
   2. 背景＋目標講清楚、等使用者確認無誤後，明確問一句「這樣動手對嗎？」。
   3. 使用者點頭後，才把修正併進 taskSpec、回 step 3 再叫一次 workflow。
-  - 反饋是**畫面看起來有問題**（版面、樣式、對齊、渲染跟截圖不符）→ 併進 taskSpec 時在開頭加上 `【畫面問題：真 Chrome 視窗重測】`，attest 的 Evidence 階段看到這個標記會改開真 Chrome 有頭視窗截圖（平常一律 headless），讓證據跟使用者眼睛看到的同一條渲染路徑。
+  - 一律 headless 驗證。**只有一種情況**加 `【畫面問題：真 Chrome 視窗重測】` 標記：使用者說畫面有問題，而 **headless 證據卻顯示沒問題**（截圖說 OK、使用者眼睛說不 OK 的渲染路徑分歧——字型、合成這類）。此時 attest 的 Evidence 階段會改開真 Chrome 有頭視窗，讓證據跟使用者眼睛同一條渲染路徑。一般的樣式／版面修改反饋（顏色、間距、位置——headless 驗得到對錯的）**不加標記**，照常 headless。
   - 沒拿到「背景＋目標確認」＋「動手點頭」前什麼都別改；**JVM 不要關**。
 - 使用者**還在驗 / 沒明確點頭** → 什麼都別做，繼續等，JVM 不關。**沒有「OK」就絕不 merge。**
 

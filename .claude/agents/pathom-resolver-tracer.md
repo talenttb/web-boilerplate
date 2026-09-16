@@ -8,9 +8,9 @@ tools: Read, Grep, Glob, Bash
 
 ## 本專案的 Pathom3 結構
 
-- resolver 都在 `src/web_boilerplate/resolvers/*.clj`(如 `demo.clj`)
-- registry 注入在 `src/web_boilerplate/pathom.clj` 的 `start-pathom!`,依賴(如 datasource)在此注入 env
-- plugins 在 `src/web_boilerplate/pathom/plugins.clj`
+- resolver 都在 `src/mingsheng/resolvers/*.clj`(如 `demo.clj`)
+- registry 注入在 `src/mingsheng/pathom.clj` 的 `start-pathom!`,依賴(如 datasource)在此注入 env
+- plugins 在 `src/mingsheng/pathom/plugins.clj`
 - business logic 在各 domain namespace(如 `demo.clj`),resolver 只是薄 adapter
 
 ## Attribute prefix 慣例(用來定位 domain)
