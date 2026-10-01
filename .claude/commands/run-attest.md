@@ -30,7 +30,10 @@ disable-model-invocation: true
 
 ## 4. 收結果、檢查
 - `ok=false` 或 `evidencePaths` 空 → 把 `reason` 如實告訴使用者，問要不要重試。不要自己宣稱成功。使用者若給了調整方向（要改 taskSpec），不要直接併進去重跑——先走 step 6「說要改」那道「確認背景＋目標、問過才動手」的 gate，點頭後才回 step 3。
-- `ok=true` → 進 step 5。
+- `ok=true` → 先由主 session 逐條 raw 重現 `review.issues` 與 `interrogate` 的 actOn／consider（curl、brepl、讀 code，不信 agent 敘述）。
+  - **bug 一律直接修，不問使用者要不要修**：屬實且有明確正解的（regression、違反已定案需求／ledger、違反 CLAUDE.md 慣例、錯誤行為）→ 直接回 step 3 開修正輪（同 worktree／JVM／ports，taskSpec 開頭寫「前一輪已 commit 在本 branch（<hash>），這輪在它之上修正」並逐條寫出要修的項目與驗收方式），修完再回 step 4 重驗，直到沒有屬實的 bug 才進 step 5。
+  - 只有**真正需要使用者選擇**的（多個都合理的做法、會改變已定案需求）才留到 step 5 的待答清單，每題附選項。能從已定案需求推出正解的不算選型。
+  - 查證後不成立的（headless 限定、hypothetical）在 step 5 如實標明理由，不修。
 
 ## 5. 固定模板交付 + 把回合交回使用者驗證（照這格式，不要自由發揮；**這一步不問 merge**）
 ```
@@ -40,7 +43,7 @@ nREPL  → <nreplPort>
 Portal → http://localhost:<portalPort>
 證據   → <逐一列出 evidencePaths 每個絕對路徑>
 review → <review.verdict>（concerns 就把 review.issues 逐條列出）
-interrogate → act-on <N>（逐條列 interrogate.actOn）／consider <N>（逐條列）／noted <N>／dismissed <N>；interrogate 為 null 就寫「未執行（reviewer 全數失敗）」；interrogateReviewers 少於三個要註明缺哪個
+interrogate → act-on <N>（逐條列 interrogate.actOn，每條註明處理結果：已在修正輪修好＋驗收證據／查證不成立＋理由）／consider <N>（逐條列，同樣註明處理結果）／noted <N>／dismissed <N>；interrogate 為 null 就寫「未執行（reviewer 全數失敗）」；interrogateReviewers 少於三個要註明缺哪個
 branch → <branch> @ <commitHash>
 ```
 - 交付完這個模板，最後加一句「請你開上面的 web 親自驗證；驗完回我『OK / 可以 merge』我才會 merge，要改直接講」，然後**就停在這裡、把回合交回給使用者**。
@@ -54,7 +57,7 @@ branch → <branch> @ <commitHash>
   4. `ExitWorktree`（移除 worktree）：branch 還 checked out 在 worktree 時不能刪，先移 worktree 釋放。
   5. `git -C <main-path> branch -D <branch>`：squash merge 不被 git 記成已合併，`-d` 會擋，用 `-D` 強刪。
   - 回報 merge 結果 + squash commit hash。
-- 使用者**說要改** → **先別急著回 step 3**。修改反饋等同一個新任務，動手前必須先做背景＋目標確認、問過才開跑。interrogate 的 act-on 清單只交付不自動修：使用者點名要改哪幾條，一樣走這裡的確認 gate：
+- 使用者**說要改** → **先別急著回 step 3**。修改反饋等同一個新任務，動手前必須先做背景＋目標確認、問過才開跑（這道 gate 只管使用者提出的修改反饋；reviewer 抓到的 bug 已在 step 4 直接修掉，不走這裡）：
   1. 用自己的話覆述：使用者要改什麼、為什麼改（背景）、改完要達成的狀態（目標），並列出你看到的分歧點 / 不確定處。
   2. 背景＋目標講清楚、等使用者確認無誤後，明確問一句「這樣動手對嗎？」。
   3. 使用者點頭後，才把修正併進 taskSpec、回 step 3 再叫一次 workflow。
