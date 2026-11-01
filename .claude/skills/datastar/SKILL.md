@@ -137,7 +137,7 @@ HTML parser 會把屬性名小寫化：原始碼寫 `data-bind:memberName`，DOM
 
 ```html
 <button data-on:click="$count++">+1</button>
-<button data-on:click="@get('/api/data')">Fetch</button>
+<button data-on:click="@post('/api/data')">Fetch</button>
 <div data-on-intersect="@get('/lazy-load')"></div>
 <div data-on-interval__duration.1000ms="@get('/poll')"></div>
 <div data-on-signal-patch="@post('/save')"
@@ -155,6 +155,12 @@ HTML parser 會把屬性名小寫化：原始碼寫 `data-bind:memberName`，DOM
 | `@setAll(val, filter)` / `@toggleAll(filter)` | 批次設定/切換 signals |
 
 HTTP action opts 新增：`retry`, `retryInterval`, `retryScaler`, `retryMaxWait`, `retryMaxCount`, `requestCancellation`, `openWhenHidden`, `selector`, `payload`。
+
+### GET 的用途
+
+- 主 route handler 的 `(and (= :get (:request-method req)) (d*/datastar-request? req))` 分支保留給頁面的 `data-init`。
+- 換頁、導覽用 `<a>`；送出、篩選、更新用 `@post`。
+- 確實需要 `@get` 時開 sub route（例：lazy-load、polling 某個 component 時，由下一層 route 提供資料），使用前先跟使用者確認。
 
 詳細屬性與 action 參考見 @references/attributes.md 和 @references/clojure-sdk.md。
 
@@ -209,12 +215,12 @@ HTTP action opts 新增：`retry`, `retryInterval`, `retryScaler`, `retryMaxWait
 
 ```html
 <div data-signals="{status: 'all', q: '', page: 1}"></div>
-<input data-bind:q data-on:input__debounce.300ms="@get('/tasks')" />
-<select data-bind:status data-on:change="@get('/tasks')">
+<input data-bind:q data-on:input__debounce.300ms="@post('/tasks')" />
+<select data-bind:status data-on:change="@post('/tasks')">
   <option value="all">全部</option>
   <option value="pending">待處理</option>
 </select>
-<button data-indicator:loading data-on:click="@get('/tasks')">
+<button data-indicator:loading data-on:click="@post('/tasks')">
   <span data-show="$loading">...</span>Refresh
 </button>
 ```
@@ -273,7 +279,7 @@ URL 同步（free 版手寫、Pro 版用 `data-query-string` / `data-replace-url
     {:feed {:ohlc {(str last-ts) {:o 100 :h 101 :l 99 :c 100.5}}}}))
 ```
 
-mingsheng 目前 `split-bill-handler` 一次送全部 array 適合歷史載入；即時更新建議另開 handler，走 map-keyed delta。
+一次送全部 array 適合歷史載入；即時更新建議另開 handler，走 map-keyed delta。
 
 ## 常見模式
 
@@ -326,7 +332,9 @@ mingsheng 目前 `split-bill-handler` 一次送全部 array 適合歷史載入�
 | `$el` / `$event` 未定義 | 1.0 已移除，改用 `el` / `evt` |
 | 陣列 patch 後全變 | Merge Patch 不深合併陣列；用 `{id → item}` map 才吃得到 delta |
 | `console-log!` 內嵌雙引號炸掉 | 實作是字串拼接，自己 `d*/execute-script!` 傳完整 JS |
+| `data-signals` 裡巢狀資料的 `null` 到前端變成 `""` | 經 signal 傳進 JS 的資料（如 `$_snapshot` 陣列內的 `{:rate nil}`），前端拿到的是空字串，`v ?? 預設` 擋不住、相減時 `""` 被當 0。判斷「有沒有值」一律用 `typeof v === 'number'`（或對應型別），不要用 `!= null`／`??`（2026-10-13 有效 MA 半年 rate 實測） |
 | `data-attr:aria-pressed="$x"` 後 `[aria-pressed="true"]` 樣式不生效 | **expr 回傳 boolean 時，`true` 被設成空字串 `""`（不是 `"true"`）、`false` 直接 `removeAttribute`**。要讓 CSS match 特定值，expr 必須回傳**字串**：`"$x ? 'true' : 'false'"`。詳見 @references/attributes.md |
+| 重送同一塊 HTML 後，JS 對 DOM 做的事（列序、`hidden`、expando）被還原，但 `data-effect` 沒重跑 | outer morph 原地保留元素、把屬性與子節點對齊成新 HTML，signals 沒變所以 effect 不重跑。解法兩半：(1) effect 屬性值尾端夾 `/*<random-uuid>*/`，每次 render 值不同，Datastar 的 MutationObserver 會重新 apply（handler.clj:97、views.clj 的 `dash:<ma-radar-card>`）；(2) JS 的 memo 放在元素的 `data-*` 屬性而不是 expando——新 HTML 沒這個屬性，morph 會 `removeAttribute` 清掉，下一次 apply 自然重做（2026-10-19 MA 雷達 card 排序實測） |
 
 ## Best Practices（The Tao of Datastar）
 
@@ -339,7 +347,7 @@ mingsheng 目前 `split-bill-handler` 一次送全部 array 適合歷史載入�
 - **UI 狀態信號 → 隨請求帶給後端 → 後端決策**（見「Query param + signal 整合」）。Loading 也是相同原理：用 `data-indicator` 顯示，由後端送 patch 隱藏
 
 ### DOM 更新
-- **Fat morph**：一次送大塊 HTML，讓 morph 做 diff；不要在後端自己管「哪些 id 要更新」。mingsheng 的 `split-bill-handler` 直接整個 `#split-bill-view` 重送就是這種用法
+- **Fat morph**：一次送大塊 HTML，讓 morph 做 diff；不要在後端自己管「哪些 id 要更新」
 - 需要保留的內部狀態（video 播放位置、details open、input value）用 `data-ignore-morph` / `data-preserve-attr`
 - 直接整塊 replace 且不想 morph 時才用 `d*/pm-replace`
 

@@ -148,7 +148,7 @@ c === "" || c === true  ? el.setAttribute(name, "")      // ← boolean true →
 
 ```html
 <button data-on:click="$count++">+1</button>
-<button data-on:click="@get('/api/refresh')">Refresh</button>
+<button data-on:click="@post('/api/refresh')">Refresh</button>
 <input data-on:input="$search = this.value" />
 <form data-on:submit__prevent="@post('/api/submit')">...</form>
 ```
@@ -206,7 +206,7 @@ c === "" || c === true  ? el.setAttribute(name, "")      // ← boolean true →
 
 ```html
 <div data-init="$loaded = true"></div>
-<div data-init="@get('/api/init')"></div>
+<div data-init="@get('/tasks')"></div>
 ```
 
 ### data-effect
@@ -251,7 +251,7 @@ morph 時保留特定屬性的現值（常用於 `<details open>`、`<input valu
 追蹤 fetch 請求狀態的 signal。
 
 ```html
-<button data-indicator:loading data-on:click="@get('/api')">
+<button data-indicator:loading data-on:click="@post('/api')">
   <span data-show="$loading">Loading...</span>
   Submit
 </button>
@@ -289,7 +289,7 @@ morph 時保留特定屬性的現值（常用於 `<details open>`、`<input valu
 | `requestCancellation` | `'auto' \| 'cleanup' \| 'disabled'` / `AbortController` | 取消策略 |
 
 ```html
-<button data-on:click="@get('/api', {headers: {'X-Custom': 'v'}})">Go</button>
+<button data-on:click="@post('/api', {headers: {'X-Custom': 'v'}})">Go</button>
 <form data-on:submit.prevent="@post('/submit', {contentType: 'form'})">...</form>
 <div data-on-interval.5s="@get('/poll', {retry: 'always', retryMaxCount: 100})"></div>
 ```

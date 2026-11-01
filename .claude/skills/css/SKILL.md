@@ -3,7 +3,7 @@ name: css
 description: 本專案撰寫或 review 任何 CSS／樣式／版面前必載入。觸發詞：CSS、stylesheet、nesting selector、semantic tag、component、theme variable、data-attribute 狀態、font-size／間距 scale、ch 單位／欄寬／行長、reset、響應式、app.css/demo.css。新增 view／component、改色／改版面、加狀態樣式、決定寬度時都適用。
 ---
 
-# mingsheng CSS 慣例
+# 本專案 CSS 慣例
 
 ## 核心原則
 

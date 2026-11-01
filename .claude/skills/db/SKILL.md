@@ -1,11 +1,11 @@
 ---
 name: db
-description: mingsheng 的 append-only DB 慣例（commits/refs 兩張通用表、entity shape、:kind 規則、對外投影）。觸發詞：db, append-only, commits, refs, get-ref, write!, merge!, delete!, eid, kind, datasource, optimistic CAS。新增 domain、寫 DB 讀寫、設計 entity 前載入。
+description: 本專案的 append-only DB 慣例（commits/refs 兩張通用表、entity shape、:kind 規則、對外投影）。觸發詞：db, append-only, commits, refs, get-ref, write!, merge!, delete!, eid, kind, datasource, optimistic CAS。新增 domain、寫 DB 讀寫、設計 entity 前載入。
 ---
 
 # Append-only DB
 
-DB 層（`mingsheng.db`）採 append-only pattern。詳細架構見 `README.md`「Append-only DB」段。
+DB 層（db namespace）採 append-only pattern。詳細架構見 `README.md`「Append-only DB」段。
 
 ## 兩張通用表
 - `commits`：append-only log，每次寫入新增一筆
@@ -22,7 +22,7 @@ DB 層（`mingsheng.db`）採 append-only pattern。詳細架構見 `README.md`�
 
 ## API
 
-公開函數見 `src/mingsheng/db.clj`，對外常用：
+公開函數見 db namespace，對外常用：
 
 - `get-ref` / `get-ref-by-kind`：讀 current state；`get-ref-by-kind` 自動過濾 soft-deleted
 - `get-commits` / `get-commit-at`：歷史（= 免費 undo / audit log）/ time travel

@@ -1,6 +1,6 @@
 ---
 name: malli
-description: mingsheng 用 Malli 做 boundary / contract validation 的慣例 + Malli 語法速查。觸發詞：malli, schema, m/validate, m/explain, m/validator, humanize, 驗證, contract, boundary。新增需驗證輸入的函數、定義資料契約、回人類可讀錯誤前載入。
+description: 本專案用 Malli 做 boundary / contract validation 的慣例 + Malli 語法速查。觸發詞：malli, schema, m/validate, m/explain, m/validator, humanize, 驗證, contract, boundary。新增需驗證輸入的函數、定義資料契約、回人類可讀錯誤前載入。
 ---
 
 # Malli
@@ -10,8 +10,8 @@ description: mingsheng 用 Malli 做 boundary / contract validation 的慣例 + 
 每個需要驗證的 namespace 自己定義 **named schema 當 contract source of truth**，在邊界入口 inline 驗證：`m/validate` 失敗 → `m/explain` → `me/humanize` 包成可讀錯誤 throw（帶 `:humanized` / `:details`）。
 
 真實範例（直接讀，別憑記憶）：
-- `src/mingsheng/config.clj` — `AppConfig`
-- `src/mingsheng/db.clj` — `EntityWrite` / `IndexSpec`
+- config namespace 的 `AppConfig`
+- db namespace 的 `EntityWrite` / `IndexSpec`
 
 慣例：schema 對齊上游（vendor SDK）的資料結構；保持簡潔不過度設計。
 

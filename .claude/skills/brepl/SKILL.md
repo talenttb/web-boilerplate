@@ -9,7 +9,7 @@ description: Load before running any Clojure code through brepl. Teaches the her
 
 brepl is a REPL client for evaluating Clojure expressions. This skill teaches the heredoc pattern for reliable code evaluation, plus the conventions this project depends on.
 
-## Project Conventions (mingsheng)
+## Project Conventions
 
 - **Port**: brepl reads the port from `.nrepl-port` in the current directory. When more than one JVM is running (worktrees started by `/run-attest`), pass it explicitly with `brepl --p <port>` and take the value from that worktree's `.nrepl-port` file, not from memory.
 - **Reload after editing `src/`**: run `(user/reset)` and look for the `✓ Code reloaded` line. `:reload`, `:reload-all`, and `(ns ...)` inside brepl are not used here: they corrupt the running JVM's state (protocol dispatch, eval context) and only a JVM restart repairs it. A hard failure throws and prints no `✓`; fix it before continuing. `7888 Address already in use` during reset is expected and harmless.

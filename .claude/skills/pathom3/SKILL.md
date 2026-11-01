@@ -1,6 +1,6 @@
 ---
 name: pathom3
-description: Pathom 3 是一個 Clojure/ClojureScript 函式庫，用於建立屬性關係模型。當使用者需要撰寫 Pathom 3 程式碼時使用此 skill，包括：(1) 建立 resolvers 來定義屬性之間的關係, (2) 使用 EQL 介面查詢資料, (3) 使用 Smart Maps 存取資料, (4) 建立 mutations 處理副作用, (5) 使用 built-in resolvers, (6) 處理 async/batch 操作, (7) 使用 plugins 擴展功能。觸發詞：pathom, resolver, defresolver, EQL, smart-map, pco, pci, pbir。末段含 mingsheng 專案慣例（hexagonal、attribute prefix、var 命名、新增 resolver 步驟）。
+description: Pathom 3 是一個 Clojure/ClojureScript 函式庫，用於建立屬性關係模型。當使用者需要撰寫 Pathom 3 程式碼時使用此 skill，包括：(1) 建立 resolvers 來定義屬性之間的關係, (2) 使用 EQL 介面查詢資料, (3) 使用 Smart Maps 存取資料, (4) 建立 mutations 處理副作用, (5) 使用 built-in resolvers, (6) 處理 async/batch 操作, (7) 使用 plugins 擴展功能。觸發詞：pathom, resolver, defresolver, EQL, smart-map, pco, pci, pbir。末段含本專案慣例（hexagonal、attribute prefix、var 命名、新增 resolver 步驟）。
 ---
 
 # Pathom 3 Skill
@@ -216,7 +216,7 @@ Resolver 是 Pathom 的基本構建塊，用於表達屬性之間的關係。
 - [Async 處理詳細說明](references/async.md)
 - [官方文件](https://pathom3.wsscode.com/docs/)
 
-## 本專案 Pathom 慣例（mingsheng）
+## 本專案 Pathom 慣例
 
 專案採用 Pathom3 作為查詢與資料組合層，架構對齊 hexagonal（ports and adapters）：
 
@@ -270,11 +270,11 @@ composition root＝應用入口（`core/-main`／`user/start`）：入口以平�
 
 | Pattern | 範例 |
 |---------|------|
-| Resolver: `<domain>-<descriptor>` 或 `<descriptor>-<domain>` | `split-bill-balances`, `split-bill-transfers`, `all-expenses`, `expense-by-id` |
+| Resolver: `<domain>-<descriptor>` 或 `<descriptor>-<domain>` | `expense-balances`, `all-expenses`, `expense-by-id` |
 | Mutation: `<verb>-<domain>` | `add-expense!`, `remove-expense!`, `add-member!` |
 
 ✗ `balances` / `total` / `transfers!` / `current`（generic，撞 core var 且跨 domain 衝突）
-✓ `split-bill-balances` / `split-bill-total` / `add-expense!`
+✓ `expense-balances` / `expense-total` / `add-expense!`
 
 `::pco/op-name` 與 attribute 不受 var 名影響——var 是 Clojure internal，op-name / attribute 才是 EQL 對外 API。
 
@@ -283,3 +283,10 @@ composition root＝應用入口（`core/-main`／`user/start`）：入口以平�
 2. 建立 `resolvers/<domain>.clj`，用 `pco/defresolver` / `pco/defmutation` 包裝
 3. Resolver 從 `env` 取得依賴（如 `{::keys [db-ds]}`）
 4. 依賴在應用入口（`core/-main`／`user/start`）的 resources map 補上一個 entry，記得回 `pathom.clj` 的 `pci/register` 掛上新 domain 的 `<domain>/all-resolvers`
+
+### 平行（parallel）
+
+- 專案在 `pathom.clj` 開了 `::p.a.eql/parallel? true`，但 **resolver 本體同步執行就不會平行**：2026-10-03 實測兩個各 sleep 500ms 的同步 resolver 當另一個 resolver 的 input 共 1011ms；改成回 promise 共 501ms。
+- 回 promise 的 future 必須包住**整個回傳 map**（官方 https://pathom3.wsscode.com/docs/async/ 「The future must be around the return map in the resolver」）。
+- 阻塞程式（JDBC、`@(http/post …)`、輪詢）一律 `(pexec/with-dispatch vthread {...})`，vthread 從 env `:exec/vthread` 解構（`with-dispatch` ＝ `(px/submit! executor (fn [] body))`）。其他寫法：非阻塞 IO 直接 `p/let` 串（官方 Parallel Process 範例）、`p/future`（預設 executor）、core.async 經 `com.wsscode/promesa-bridges`。
+- 多個 resolver 吃**同一個 input**（例如 entity 的 `:req`）也會平行，不需拆參數：實測 508ms。

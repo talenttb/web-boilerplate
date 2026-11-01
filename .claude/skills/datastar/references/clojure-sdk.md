@@ -254,7 +254,7 @@
 
 ### Action string helpers
 
-在 server 端產出 `data-on:click="@get('/api/foo')"` 這類表達式字串用。
+在 server 端產出 `data-on:click="@post('/api/foo')"` 這類表達式字串用。
 
 ```clojure
 (d*/sse-get    "/a/b")                        ;; => "@get('/a/b')"
