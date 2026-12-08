@@ -28,8 +28,9 @@ git diff main...HEAD # 整條 branch(視情況)
 - 新增欄位是否採 nullable 或預設值?改名是否用 alias 而非破壞既有資料?
 
 ### 3. Pathom3 resolver 慣例
-- resolver 是否只當**薄 adapter**,business logic 留在 domain namespace(如 `demo.clj`)?
+- 碰第三方或資料庫的呼叫、兩處以上共用的邏輯、可查詢的值，是否各自是 resolver、由 `::pco/input` 串起來？（本體有邏輯不算違規；pure function 放 domain namespace 再用薄的 resolver 包是選項）
 - 依賴是否透過 `env` 取得(如 `{::keys [db-ds]}`),而非在 resolver 內直接 require 外部資源?
+- handler／背景工作的處理函數讀寫資料是否經 `process-eql`,而非自己拿連線呼叫 domain 函數或 DB?
 - attribute 是否帶 domain prefix?(如 `demo.split.`;新 domain 應自帶前綴)
 
 ### 4. Append-only DB

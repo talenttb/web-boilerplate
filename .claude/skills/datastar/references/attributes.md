@@ -248,10 +248,12 @@ morph 時保留特定屬性的現值（常用於 `<details open>`、`<input valu
 
 ### data-indicator
 
-追蹤 fetch 請求狀態的 signal。
+追蹤 fetch 請求狀態的 signal：請求送出時為 `true`，SSE 回應結束時變回 `false`。搭配 `data-attr:disabled` 在動作進行中鎖住元素，規則見 SKILL.md「動作進行中鎖住」。
 
 ```html
-<button data-indicator:loading data-on:click="@post('/api')">
+<button data-indicator:loading
+        data-attr:disabled="$loading"
+        data-on:click="@post('/api')">
   <span data-show="$loading">Loading...</span>
   Submit
 </button>
@@ -290,8 +292,8 @@ morph 時保留特定屬性的現值（常用於 `<details open>`、`<input valu
 
 ```html
 <button data-on:click="@post('/api', {headers: {'X-Custom': 'v'}})">Go</button>
-<form data-on:submit.prevent="@post('/submit', {contentType: 'form'})">...</form>
-<div data-on-interval.5s="@get('/poll', {retry: 'always', retryMaxCount: 100})"></div>
+<form data-on:submit__prevent="@post('/submit', {contentType: 'form'})">...</form>
+<div data-on-interval__duration.5s="@get('/poll', {retry: 'always', retryMaxCount: 100})"></div>
 ```
 
 ### 工具 Actions

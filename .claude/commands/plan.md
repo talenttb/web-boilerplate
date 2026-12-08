@@ -34,7 +34,7 @@ argument-hint: <需求描述，例如：後台新增文章>
 - 3a 寫的是決定，不是完整 map：哪個 key 是新的、哪個值有預設、哪個可為 nil、rev 快不快照。樣板 key 預設都給：kind、type、id、created-at、updated-at（ISO-8601 UTC）每個 entity 一律帶，3a 不列，只在這次改了它們的語意時才出現。
 - 資料形狀先於邏輯：先定 map／vector 形狀與 access pattern；能用 group-by、merge-with、update-in、defmulti 這類 core fn 直接承載的就用，寫出用了哪些、為什麼。
 - 模組繞 domain 知識分，不按執行順序分（不切 parse／validate／save 三個 ns）。
-- 依賴（ds、client、get-config）由 resolver 從 env 解構後傳入 domain fn；domain fn 不自己拿 singleton。
+- 依賴（ds、client、get-config）由 resolver 從 env 解構；邏輯可以直接寫在 resolver 本體，抽成 domain 的 pure fn 時依賴從參數傳入，domain fn 不自己拿 singleton。
 - 驗證只在入口（Malli 在 handler／mutation 邊界），domain 內信任。
 - 全部放在一個命名良好的 fn；不開 helper／util；單一呼叫者的 wrapper 不寫。
 - 命名對齊既有 attribute prefix 與 var 命名慣例（`/pathom3`、`/db` skill 末段）。

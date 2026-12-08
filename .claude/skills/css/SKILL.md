@@ -125,6 +125,12 @@ textarea { resize: vertical; }
 
 **共用 utility**:跨 component 重複的東西抽成 `[data-*]` utility(如 `[data-num]` 右對齊 +`tabular-nums`),不要每個 component 各自重抄一份 button 樣式。無障礙隱藏文字用 `.sr-only`。
 
+**同一列的文字在同一個平面**:
+
+- 同一列並排的文字(標題、值、狀態、按鈕字)共用一條基線:flex/grid 列用 `align-items: baseline`,圖示與幾何圖形以這條基線對位。
+- 同一列裡角色相同的文字(例如每張 card 的標題)用同一個 `--size-*`、同一個字重、同一個字型;新 card 沿用同一列既有 card 的 token。
+- 驗證時量字的基線、不量外框:在真 Chrome 取同一列每段文字的基線 y,全部相同才算對齊,並裁切放大截圖確認。
+
 ## 常見錯誤
 
 | 症狀 | 修法 |
@@ -140,3 +146,5 @@ textarea { resize: vertical; }
 | 在 `demo.css` 又寫一份 `:root` 色或 reset | 刪掉,只在 `app.css` 一份 |
 | 樣式沒生效 | 查 CSS selector(如 `[data-tone="error"]`)是否與 hiccup 實際 attribute 一致——常見是誤用 `:class "error"` |
 | 巢狀寫成 `.a .b`(扁平後代) | 改 `.a { & .b { } }`,維持 component 內聚 |
+| 同一列的標題與值高低不齊、各 card 標題大小不一 | 列用 `align-items: baseline`;同角色文字用同一組字級/字重/字型 |
+

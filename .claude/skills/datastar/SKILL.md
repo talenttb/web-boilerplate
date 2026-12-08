@@ -220,7 +220,7 @@ HTTP action opts 新增：`retry`, `retryInterval`, `retryScaler`, `retryMaxWait
   <option value="all">全部</option>
   <option value="pending">待處理</option>
 </select>
-<button data-indicator:loading data-on:click="@post('/tasks')">
+<button data-indicator:loading data-attr:disabled="$loading" data-on:click="@post('/tasks')">
   <span data-show="$loading">...</span>Refresh
 </button>
 ```
@@ -335,37 +335,97 @@ URL 同步（free 版手寫、Pro 版用 `data-query-string` / `data-replace-url
 | `data-signals` 裡巢狀資料的 `null` 到前端變成 `""` | 經 signal 傳進 JS 的資料（如 `$_snapshot` 陣列內的 `{:rate nil}`），前端拿到的是空字串，`v ?? 預設` 擋不住、相減時 `""` 被當 0。判斷「有沒有值」一律用 `typeof v === 'number'`（或對應型別），不要用 `!= null`／`??`（2026-10-13 有效 MA 半年 rate 實測） |
 | `data-attr:aria-pressed="$x"` 後 `[aria-pressed="true"]` 樣式不生效 | **expr 回傳 boolean 時，`true` 被設成空字串 `""`（不是 `"true"`）、`false` 直接 `removeAttribute`**。要讓 CSS match 特定值，expr 必須回傳**字串**：`"$x ? 'true' : 'false'"`。詳見 @references/attributes.md |
 | 重送同一塊 HTML 後，JS 對 DOM 做的事（列序、`hidden`、expando）被還原，但 `data-effect` 沒重跑 | outer morph 原地保留元素、把屬性與子節點對齊成新 HTML，signals 沒變所以 effect 不重跑。解法兩半：(1) effect 屬性值尾端夾 `/*<random-uuid>*/`，每次 render 值不同，Datastar 的 MutationObserver 會重新 apply（handler.clj:97、views.clj 的 `dash:<ma-radar-card>`）；(2) JS 的 memo 放在元素的 `data-*` 屬性而不是 expando——新 HTML 沒這個屬性，morph 會 `removeAttribute` 清掉，下一次 apply 自然重做（2026-10-19 MA 雷達 card 排序實測） |
+| console 出現 `PatchElementsNoTargetsFound`，metadata 帶 `{selector: …}` | `patch-elements!`／`remove-element!` 指到的 selector 在頁面上找不到元素就會丟這個錯（`mode remove` 也一樣），功能可能照常但 console 有雜訊。會出現又消失的區塊改成常駐在 DOM、用 `data-show` 切換，後端每次固定 patch 同一個 selector，就不需要「存在才移除」的判斷（2026-11-10 期貨下單 card 確認區實測） |
+| 元素被換掉或移除後，`data-init__delay` 排的動作還是照樣執行 | Datastar 在元素移除／屬性變更時只會呼叫該屬性 `apply` 回傳的 cleanup。1.0 bundle 的 `init` 用 `setTimeout` 做 delay 但**不回傳 cleanup**，所以計時不會取消；`on-interval` 回傳 `clearInterval`，會跟著元素停掉。需要可取消的計時或倒數用 `data-on-interval__duration.1s`，或在 `data-init` 的表達式裡自己檢查「還是不是當初那一筆」。delay／duration 可寫 `300s` 或 `300000ms`（2026-11-10 讀 bundle 原始碼） |
+| 常駐在初始 HTML 的 `data-show` 元素，頁面載入時先閃一下才隱藏 | Datastar 啟動前屬性還沒生效。在元素上加 inline `style="display: none"`：1.0 的 `show` 在條件為真且 `display` 是 `none` 時會 `removeProperty`，為假時設回 `none`，並監看 `style` 變化，所以後端重送同一塊（帶著 `display: none`）也會被重新評估（2026-11-10 讀 bundle 原始碼＋下單 card 實測） |
 
 ## Best Practices（The Tao of Datastar）
 
-官方 `/guide/the_tao_of_datastar` 列出的原則，設計 handler / template 時照此思考：
+官方 `/guide/the_tao_of_datastar` 列出的原則。每條標成兩種：
+
+- **Agent default**：照做，不用說明。
+- **Agent trigger**：寫出來的 code 要偏離時，先停下來，在 code 旁的 `comment` 或回覆裡寫明是哪個具體需求逼你偏離；講不出具體需求就回到 default。
 
 ### State
-- **後端是 SoT**：前端只接收 patch，不要在前端自管「當前狀態」
-- **Signals 越少越好**：只用在 UI 互動切換（`data-show`）、form 綁定（`data-bind`）、loading 指示（`data-indicator`）；不拿來當跨請求的資料快取
-- **讀取時向後端拿最新的**，不要相信前端保留的舊資料
-- **UI 狀態信號 → 隨請求帶給後端 → 後端決策**（見「Query param + signal 整合」）。Loading 也是相同原理：用 `data-indicator` 顯示，由後端送 patch 隱藏
+- **Agent default**：後端是 SoT。前端只接收 patch，畫面上的資料一律由後端 render。
+- **Agent default**：Signals 只用在 UI 互動切換（`data-show`）、form 綁定（`data-bind`）、動作進行中鎖住（`data-indicator`，見下方「動作進行中鎖住」）。
+- **Agent trigger**：要新增一批 signal，或 signal 的值在重新整理頁面後仍有意義 → 這份 state 屬於後端。
+- **Agent default**：UI 狀態信號隨請求帶給後端，由後端決策（見「Query param + signal 整合」）。
 
-### DOM 更新
-- **Fat morph**：一次送大塊 HTML，讓 morph 做 diff；不要在後端自己管「哪些 id 要更新」
-- 需要保留的內部狀態（video 播放位置、details open、input value）用 `data-ignore-morph` / `data-preserve-attr`
-- 直接整塊 replace 且不想 morph 時才用 `d*/pm-replace`
+### DOM 更新：Fat morph
+- **Agent default**：POST handler 的回應是**重跑該頁的整頁 render（`render-xxx-page`），用 `d*/patch-elements!` 整份送回去**，預設 patch mode（outer）會 morph 整份 DOM，只有實際變動的節點被更新。
+
+  ```clojure
+  (d*-hk/->sse-response req
+    {d*-hk/on-open
+     (fn [sse]
+       (pathom/process-eql [(list 'xxx/do-something {...})])
+       (d*/patch-elements! sse (render-xxx-page req))
+       (d*/close-sse! sse))
+     d*-hk/write-profile (d*-brotli/->brotli-profile)})
+  ```
+
+- 整頁送回去不需要 id：1.0 bundle 收到含 `</html>` 的 HTML 時，morph 目標是 `document.documentElement`（`<body>`、`<head>` 同理，分別對應 `document.body`／`document.head`）。
+- 後端不管「這次哪些區塊變了」：哪一塊要更新由 morph 的 diff 決定；整頁 render 是 SoT 的投影，跑一次就是最新狀態。HTML 量大靠 Brotli 壓縮承擔。
+- **Agent trigger**：要只 patch 單一區塊、要用 `d*/pm-replace`、要送 `location.reload()`／`redirect!` 回同一頁 → 停下來寫明理由。
+- 需要保留的瀏覽器內部狀態（video 播放位置、`<details open>`、input value）用 `data-ignore-morph`／`data-preserve-attr`。
+
+### 動作進行中鎖住
+- **Agent default**：每個觸發 `@post`／`@put`／`@patch`／`@delete` 的元素，都配一組 `data-indicator:x` ＋ `data-attr:disabled="$x"`。請求送出時 `$x` 變 `true` 鎖住，SSE 回應結束（後端 `close-sse!`）時變回 `false` 解開，不用另外寫解鎖。
+
+  ```html
+  <button data-indicator:saving
+          data-attr:disabled="$saving"
+          data-on:click="@post('/xxx')">儲存</button>
+  ```
+
+- **Agent default**：表單把整組欄位包進 `<fieldset>`，鎖在 `<fieldset>` 上，整組 input／button 一起鎖住。
+
+  ```html
+  <form data-on:submit__prevent="@post('/xxx')" data-indicator:saving>
+    <fieldset data-attr:disabled="$saving">
+      <input data-bind:name />
+      <button type="submit">儲存</button>
+    </fieldset>
+  </form>
+  ```
+
+- **CQRS（結果走長連線回來）**：短連線 POST 一送出就結束，indicator 會太早解開。改成點擊時在元素上加 class 並 disable，後端從長連線 fat morph 回新 HTML 時，新 HTML 沒有這個 class／屬性，morph 會把它們拿掉，自然解鎖。
+
+  ```html
+  <button data-on:click="el.classList.add('loading'); el.disabled = true; @post('/xxx')">
+    執行<span class="spinner"></span>
+  </button>
+  ```
 
 ### SSE pattern
-- **短請求用短連線**（`with-open-sse` / on-open 結束即 `close-sse!`）
-- **即時推播用長連線 + broadcast atom**（見上方常見模式）
-- **CQRS**：一條長連線的讀（subscribe）+ 多條短連線的寫（mutation）；不要把 mutation 綁在同一條長連線上
-- **開啟壓縮**（Brotli 對 SSE 約 200:1，http-kit adapter 已支援 `hk/gzip-profile` / `(brotli/->brotli-profile)`）
+- **Agent default**：短請求用短連線（`with-open-sse`／on-open 結束即 `close-sse!`）。
+- **Agent default**：即時推播用長連線 + broadcast atom（見上方常見模式）。
+- **Agent default**：CQRS——一條長連線的讀（subscribe）+ 多條短連線的寫（mutation）。
+- **Agent default**：開啟壓縮（Brotli 對 SSE 約 200:1，http-kit adapter 用 `(d*-brotli/->brotli-profile)`）。
 
 ### Navigation & History
-- 用標準 `<a>` 做頁面跳轉，別自造 history
-- 後端要轉址時用 `d*/redirect!`
-- 可搭配 `data-view-transition` / `d*/use-view-transition` 做平滑轉場（Pro 才有完整 `data-view-transition` 屬性）
+- **Agent default**：用標準 `<a>` 做頁面跳轉；後端要轉到別頁時用 `d*/redirect!`。
+- **Agent trigger**：要呼叫 `pushState`／`replaceState` 或自己處理返回鍵 → 停下來寫明理由（URL 同步 query param 見「Query param + signal 整合」）。
+- 平滑轉場可搭配 `d*/use-view-transition`（完整 `data-view-transition` 屬性是 Pro）。
 
-### 反 pattern
-- **別做 optimistic update**（前端假裝成功）：用 `data-indicator` 顯示 loading，由後端確認後送 patch
-- 別用 signal 當資料層快取 → 後端查
-- 別繞過 semantic HTML / a11y（Datastar 不強制 a11y，責任在開發者）
+### Honest UI 與 a11y
+- **Agent default**：動作的結果由後端確認後 patch 回來；等待期間用上面的「動作進行中鎖住」。
+- **Agent default**：semantic HTML（`<form>`／`<fieldset>`／`<button>`／`<nav>`）、需要時補 ARIA，鍵盤操作可用。
+
+### Agent trigger 對照表
+
+寫到左欄的東西時停下來，改走右欄：
+
+| 寫到這個時 | 改走 |
+|-----------|------|
+| 前端算過濾、排序、分頁 | 把條件放 signal 帶給後端，後端 render 結果 |
+| signal 存後端資料當快取 | 需要時向後端拿，後端 render |
+| 前端先顯示成功、失敗再還原 | 鎖住等後端回應，結果由後端 patch |
+| 前端重複一份後端的驗證規則 | 後端驗證，錯誤 render 進回應的 HTML |
+| 前端拼 HTML／自建 component | 後端 hiccup render，一份 component |
+| 為簡單的請求／回應開 WebSocket | 長連線 SSE 讀 + 短連線 HTTP 寫 |
+| 後端挑「這次要更新哪幾個 id」 | 整頁 render，fat morph |
 
 ## 1.0 變更重點
 
@@ -386,6 +446,7 @@ URL 同步（free 版手寫、Pro 版用 `data-query-string` / `data-replace-url
 - 新增 `pm-replace` patch mode（不 morph）
 - 新屬性：`data-json-signals`、`data-on-signal-patch-filter`
 - **修飾符語法（release vs RC 不一樣）**：1.0 release 用 `__` 分隔修飾符，`.` 分隔修飾符的內部值。例：`data-on:submit__prevent`、`data-on:input__debounce.300ms`、`data-on-interval__duration.5s`。1.0 RC 時期是 `.prevent` / `.debounce.300ms`，**寫舊語法不會報錯但整段被當成 event 名 → 修飾符不生效**（form 會做原生 submit）
+- **行為和這份 skill 的範例對不上時**：直接看 bundle。把上面 `<script>` 用的那個 CDN bundle `curl` 下來，grep `name:"on"`／`name:"bind"` 這類 plugin 定義，看 attribute key 怎麼 parse（修飾符是 `split("__")`）
 - **已移除**：`data-scope`、魔術函式 `$el` / `$event` / `$refs` / `$watch` / `$$`（改用 `el` / `evt` / signal 前綴）
 - HTTP action 新增 retry / cancellation / openWhenHidden / payload / selector 等選項
 - Adapter package：`adapter-jetty` 已改名 `adapter-ring`（早於 1.0）

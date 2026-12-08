@@ -11,7 +11,7 @@ tools: Read, Grep, Glob, Bash
 - resolver 都在 專案 src 下的 `resolvers/*.clj`(如 `demo.clj`)
 - registry 注入在 pathom namespace 的 `start-pathom!`,依賴(如 datasource)在此注入 env
 - plugins 在 pathom/plugins
-- business logic 在各 domain namespace(如 `demo.clj`),resolver 只是薄 adapter
+- 邏輯可以直接寫在 resolver／mutation 本體；domain namespace(如 `demo.clj`)放的是被 resolver 包起來的 pure function
 
 ## Attribute prefix 慣例(用來定位 domain)
 
